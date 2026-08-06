@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck",
     "icons": "node scripts/icons.mjs",
-    "build": "npm run check && node scripts/build.mjs"
+    "build": "npm run check && node scripts/build.mjs",
+    "release": "node scripts/release.mjs"
   },
   "author": "Shivan Sahib",
   "license": "MIT",

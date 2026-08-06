@@ -1,10 +1,12 @@
 import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = resolve(root, "dist");
+const packageDir = resolve(root, "dist-pkg");
 const minify = process.argv.includes("--minify");
 
 const ENTRY_POINTS = ["src/background.ts", "src/popup.ts", "src/viewer.ts"];
@@ -48,6 +50,12 @@ async function main() {
     });
   }
 
+  mkdirSync(packageDir, { recursive: true });
+  const zipPath = resolve(packageDir, `${pkg.name}-${manifest.version}.zip`);
+  rmSync(zipPath, { force: true });
+  execFileSync("zip", ["-r", zipPath, "."], { cwd: outDir, stdio: "inherit" });
+
+  console.log(`\nBuilt ${zipPath}`);
   console.log(`Load unpacked from ${outDir}`);
 }
 
