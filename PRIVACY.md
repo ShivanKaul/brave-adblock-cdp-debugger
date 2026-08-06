@@ -22,7 +22,7 @@ request, so you can inspect what was blocked, allowed, or rewritten.
 - The extension does **not** send any data to external or third-party servers.
 - Captured adblock events are held only in memory while the tab is open and are
   discarded when you clear them, detach the debugger, or close the tab. The only
-  value written to local storage is the on/off state of the auto-attach setting.
+  value written to local storage is the on/off state of the auto-attach and preserve-events settings.
 
 ## Permissions
 
