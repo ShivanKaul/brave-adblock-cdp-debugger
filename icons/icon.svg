@@ -1,0 +1,27 @@
+<svg width="512" height="512" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="brave" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6B3D"/>
+      <stop offset="1" stop-color="#E6400E"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#brave)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round">
+    <!-- antennae -->
+    <path d="M54 40 L46 28"/>
+    <path d="M74 40 L82 28"/>
+    <!-- legs -->
+    <path d="M44 60 L26 50"/>
+    <path d="M44 74 L24 74"/>
+    <path d="M44 88 L26 98"/>
+    <path d="M84 60 L102 50"/>
+    <path d="M84 74 L104 74"/>
+    <path d="M84 88 L102 98"/>
+  </g>
+  <!-- body -->
+  <rect x="46" y="44" width="36" height="52" rx="18" fill="#FFFFFF"/>
+  <!-- head -->
+  <circle cx="64" cy="42" r="11" fill="#FFFFFF"/>
+  <!-- dorsal split line -->
+  <line x1="64" y1="52" x2="64" y2="92" stroke="#E6400E" stroke-width="4" stroke-linecap="round"/>
+</svg>
