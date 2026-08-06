@@ -7,6 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck",
+    "icons": "node scripts/icons.mjs",
     "build": "npm run check && node scripts/build.mjs"
   },
   "author": "Shivan Sahib",

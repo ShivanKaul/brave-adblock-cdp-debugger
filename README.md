@@ -3,13 +3,19 @@
 MV3 Web Extension that attaches `chrome.debugger` to a tab and renders
 Brave's per-request adblock engine verdicts.
 
-## Signal
+## How it works
 
 Consumes exactly one CDP event: `Network.requestAdblockInfoReceived` (a
 Brave-only extension to the DevTools protocol, defined in brave-core's
 `browser_protocol.pdl`).
 
 Each event carries `Network.AdblockInfo`.
+
+### Why do I see a scary warning saying "XYZ started debugging this browser"?
+
+This extension uses [Chrome DevTools Protocol (CDP)](https://chromedevtools.github.io/devtools-protocol/) (or rather, Brave's additions to it) to show debugging information coming in from adblock-rust.
+
+See [PRIVACY.md](/PRIVACY.md) for why the extension needs the permissions it does.
 
 brave-core source:
 

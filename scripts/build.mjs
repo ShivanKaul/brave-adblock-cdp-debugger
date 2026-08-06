@@ -8,7 +8,7 @@ const outDir = resolve(root, "dist");
 const minify = process.argv.includes("--minify");
 
 const ENTRY_POINTS = ["src/background.ts", "src/popup.ts", "src/viewer.ts"];
-const STATIC = ["popup.html", "viewer.html", "feed.css"];
+const STATIC = ["popup.html", "viewer.html", "feed.css", "icons"];
 
 function readJson(path) {
   return JSON.parse(readFileSync(resolve(root, path), "utf8"));
@@ -42,7 +42,10 @@ async function main() {
     `${JSON.stringify(manifest, null, 2)}\n`
   );
   for (const file of STATIC) {
-    cpSync(resolve(root, file), resolve(outDir, file));
+    cpSync(resolve(root, file), resolve(outDir, file), {
+      recursive: true,
+      filter: (src) => !src.endsWith(".svg")
+    });
   }
 
   console.log(`Load unpacked from ${outDir}`);
