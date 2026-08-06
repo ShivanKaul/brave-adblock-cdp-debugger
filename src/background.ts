@@ -14,7 +14,7 @@ let autoAttach = false;
 
 chrome.storage.local.get('autoAttach').then((v) => { autoAttach = !!v.autoAttach; });
 
-const attachable = (url?: string) => !!url && /^(https?|file|ftp):/i.test(url);
+const attachable = (url?: string) => !!url && /^(https?|file):/i.test(url);
 
 function session(tabId: number): Session {
   let s = sessions.get(tabId);
