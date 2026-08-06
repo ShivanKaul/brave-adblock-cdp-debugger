@@ -11,6 +11,7 @@ function elements(): FeedElements {
     filter: $<HTMLInputElement>('filter'),
     auto: $<HTMLInputElement>('auto'),
     preserve: $<HTMLInputElement>('preserve'),
+    popout: $<HTMLButtonElement>('popout'),
   };
 }
 
@@ -21,5 +22,4 @@ function elements(): FeedElements {
 
   const feed = new Feed(tabId, elements());
   $('clear').addEventListener('click', () => feed.send({ cmd: 'clear' }));
-  $('popout').addEventListener('click', () => feed.send({ cmd: 'openWindow' }));
 })();

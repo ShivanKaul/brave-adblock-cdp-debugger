@@ -27,10 +27,8 @@ request, so you can inspect what was blocked, allowed, or rewritten.
 ## Permissions
 
 - `debugger`: attaches the DevTools Protocol to the tab you select in order to receive Brave's per-request adblock information. Chromium displays a banner whenever the debugger is attached.
-- `tabs`: identifies the active tab so events are shown for the right page.
-- `storage`: remembers whether auto-attach option is enabled.
-- `windows`: opens the standalone viewer window.
-- `<all_urls>`: allows attaching the debugger to whichever page you are inspecting. The extension only acts on a tab after you attach to it.
+- `tabs`: reads the active tab's id and URL so events are shown for the right page and so auto-attach can act on navigation.
+- `storage`: remembers whether the auto-attach and preserve-events options are enabled.
 
 ## Contact
 

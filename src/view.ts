@@ -10,6 +10,7 @@ export interface FeedElements {
   filter: HTMLInputElement;
   auto: HTMLInputElement;
   preserve: HTMLInputElement;
+  popout?: HTMLButtonElement;
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -47,6 +48,10 @@ export class Feed {
       this.send({ cmd: 'setAutoAttach', value: el.auto.checked }));
     el.preserve.addEventListener('change', () =>
       this.send({ cmd: 'setPreserve', value: el.preserve.checked }));
+    el.popout?.addEventListener('click', () => {
+      this.send({ cmd: 'openWindow' });
+      window.close();
+    });
     el.list.addEventListener('click', (ev) => {
       const row = (ev.target as HTMLElement).closest<HTMLElement>('.row');
       if (!row?.dataset.idx) return;
@@ -71,6 +76,10 @@ export class Feed {
     this.el.toggle.classList.toggle('primary', !on);
   }
 
+  private setViewerOpen(open: boolean) {
+    if (this.el.popout) this.el.popout.textContent = open ? 'Focus debugger' : 'Pop out';
+  }
+
   private connect() {
     this.port = chrome.runtime.connect({ name: `adblock:${this.tabId}` });
     this.port.onMessage.addListener((msg: ToUI) => {
@@ -79,6 +88,7 @@ export class Feed {
           this.setAttached(msg.attached);
           this.el.auto.checked = msg.autoAttach;
           this.el.preserve.checked = msg.preserve;
+          this.setViewerOpen(msg.viewerOpen);
           this.events = msg.events;
           this.render();
           break;
@@ -86,6 +96,7 @@ export class Feed {
         case 'detached': this.setAttached(false); break;
         case 'autoAttach': this.el.auto.checked = msg.value; break;
         case 'preserve': this.el.preserve.checked = msg.value; break;
+        case 'viewer': this.setViewerOpen(msg.open); break;
         case 'event':
           this.events.push(msg.event);
           if (this.events.length > MAX_EVENTS) this.events.shift();

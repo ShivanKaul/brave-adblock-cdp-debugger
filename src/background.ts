@@ -10,6 +10,7 @@ interface Session {
 
 const sessions = new Map<number, Session>();
 const listeners = new Map<number, Set<chrome.runtime.Port>>();
+const viewers = new Map<number, number>();
 let autoAttach = false;
 let preserve = false;
 
@@ -77,6 +78,7 @@ chrome.debugger.onDetach.addListener((source) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   sessions.delete(tabId);
   listeners.delete(tabId);
+  viewers.delete(tabId);
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
@@ -108,6 +110,31 @@ async function setPreserve(value: boolean) {
   send(null, { type: 'preserve', value });
 }
 
+async function openViewer(tabId: number) {
+  const existing = viewers.get(tabId);
+  if (existing != null) {
+    await chrome.windows.update(existing, { focused: true }).catch(() => {});
+    return;
+  }
+  const win = await chrome.windows.create({
+    url: chrome.runtime.getURL(`viewer.html?tab=${tabId}`),
+    type: 'popup',
+    width: 520,
+    height: 640,
+  });
+  if (win?.id == null) return;
+  viewers.set(tabId, win.id);
+  send(tabId, { type: 'viewer', open: true });
+}
+
+chrome.windows.onRemoved.addListener((windowId) => {
+  for (const [tabId, id] of viewers) {
+    if (id !== windowId) continue;
+    viewers.delete(tabId);
+    send(tabId, { type: 'viewer', open: false });
+  }
+});
+
 chrome.runtime.onConnect.addListener((port) => {
   const m = /^adblock:(\d+)$/.exec(port.name);
   if (!m) return;
@@ -118,7 +145,7 @@ chrome.runtime.onConnect.addListener((port) => {
   set.add(port);
 
   const s = session(tabId);
-  port.postMessage({ type: 'state', attached: s.attached, autoAttach, preserve, events: s.events } satisfies ToUI);
+  port.postMessage({ type: 'state', attached: s.attached, autoAttach, preserve, viewerOpen: viewers.has(tabId), events: s.events } satisfies ToUI);
 
   port.onMessage.addListener(async (msg: FromUI) => {
     try {
@@ -126,14 +153,8 @@ chrome.runtime.onConnect.addListener((port) => {
       else if (msg.cmd === 'detach') await detach(tabId);
       else if (msg.cmd === 'setAutoAttach') await setAutoAttach(msg.value);
       else if (msg.cmd === 'setPreserve') await setPreserve(msg.value);
-      else if (msg.cmd === 'openWindow') {
-        await chrome.windows.create({
-          url: chrome.runtime.getURL(`viewer.html?tab=${tabId}`),
-          type: 'popup',
-          width: 520,
-          height: 640,
-        });
-      } else if (msg.cmd === 'clear') {
+      else if (msg.cmd === 'openWindow') await openViewer(tabId);
+      else if (msg.cmd === 'clear') {
         session(tabId).events = [];
         send(tabId, { type: 'cleared' });
       }

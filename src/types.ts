@@ -23,11 +23,12 @@ export type FromUI =
   | { cmd: 'openWindow' };
 
 export type ToUI =
-  | { type: 'state'; attached: boolean; autoAttach: boolean; preserve: boolean; events: AdblockEvent[] }
+  | { type: 'state'; attached: boolean; autoAttach: boolean; preserve: boolean; viewerOpen: boolean; events: AdblockEvent[] }
   | { type: 'attached' }
   | { type: 'detached' }
   | { type: 'event'; event: AdblockEvent }
   | { type: 'cleared' }
   | { type: 'autoAttach'; value: boolean }
   | { type: 'preserve'; value: boolean }
+  | { type: 'viewer'; open: boolean }
   | { type: 'error'; message: string };
