@@ -9,6 +9,7 @@ export interface FeedElements {
   count: HTMLElement;
   filter: HTMLInputElement;
   auto: HTMLInputElement;
+  preserve: HTMLInputElement;
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -44,6 +45,8 @@ export class Feed {
     el.filter.addEventListener('input', () => this.render());
     el.auto.addEventListener('change', () =>
       this.send({ cmd: 'setAutoAttach', value: el.auto.checked }));
+    el.preserve.addEventListener('change', () =>
+      this.send({ cmd: 'setPreserve', value: el.preserve.checked }));
     el.list.addEventListener('click', (ev) => {
       const row = (ev.target as HTMLElement).closest<HTMLElement>('.row');
       if (!row?.dataset.idx) return;
@@ -75,12 +78,14 @@ export class Feed {
         case 'state':
           this.setAttached(msg.attached);
           this.el.auto.checked = msg.autoAttach;
+          this.el.preserve.checked = msg.preserve;
           this.events = msg.events;
           this.render();
           break;
         case 'attached': this.setAttached(true); break;
         case 'detached': this.setAttached(false); break;
         case 'autoAttach': this.el.auto.checked = msg.value; break;
+        case 'preserve': this.el.preserve.checked = msg.value; break;
         case 'event':
           this.events.push(msg.event);
           if (this.events.length > MAX_EVENTS) this.events.shift();

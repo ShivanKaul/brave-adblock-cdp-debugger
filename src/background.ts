@@ -11,8 +11,12 @@ interface Session {
 const sessions = new Map<number, Session>();
 const listeners = new Map<number, Set<chrome.runtime.Port>>();
 let autoAttach = false;
+let preserve = false;
 
-chrome.storage.local.get('autoAttach').then((v) => { autoAttach = !!v.autoAttach; });
+chrome.storage.local.get(['autoAttach', 'preserve']).then((v) => {
+  autoAttach = !!v.autoAttach;
+  preserve = !!v.preserve;
+});
 
 const attachable = (url?: string) => !!url && /^(https?|file):/i.test(url);
 
@@ -76,9 +80,15 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
-  if (!autoAttach || changeInfo.status !== 'loading') return;
-  if (!attachable(tab.url) || session(tabId).attached) return;
-  await attach(tabId).catch(() => {});
+  if (changeInfo.status !== 'loading') return;
+  const s = session(tabId);
+  if (s.attached) {
+    if (preserve) return;
+    s.events = [];
+    send(tabId, { type: 'cleared' });
+  } else if (autoAttach && attachable(tab.url)) {
+    await attach(tabId).catch(() => {});
+  }
 });
 
 async function setAutoAttach(value: boolean) {
@@ -92,6 +102,12 @@ async function setAutoAttach(value: boolean) {
   }
 }
 
+async function setPreserve(value: boolean) {
+  preserve = value;
+  await chrome.storage.local.set({ preserve });
+  send(null, { type: 'preserve', value });
+}
+
 chrome.runtime.onConnect.addListener((port) => {
   const m = /^adblock:(\d+)$/.exec(port.name);
   if (!m) return;
@@ -102,13 +118,14 @@ chrome.runtime.onConnect.addListener((port) => {
   set.add(port);
 
   const s = session(tabId);
-  port.postMessage({ type: 'state', attached: s.attached, autoAttach, events: s.events } satisfies ToUI);
+  port.postMessage({ type: 'state', attached: s.attached, autoAttach, preserve, events: s.events } satisfies ToUI);
 
   port.onMessage.addListener(async (msg: FromUI) => {
     try {
       if (msg.cmd === 'attach') await attach(tabId);
       else if (msg.cmd === 'detach') await detach(tabId);
       else if (msg.cmd === 'setAutoAttach') await setAutoAttach(msg.value);
+      else if (msg.cmd === 'setPreserve') await setPreserve(msg.value);
       else if (msg.cmd === 'openWindow') {
         await chrome.windows.create({
           url: chrome.runtime.getURL(`viewer.html?tab=${tabId}`),

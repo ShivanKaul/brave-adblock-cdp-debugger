@@ -10,6 +10,7 @@ function elements(): FeedElements {
     count: $('count'),
     filter: $<HTMLInputElement>('filter'),
     auto: $<HTMLInputElement>('auto'),
+    preserve: $<HTMLInputElement>('preserve'),
   };
 }
 
