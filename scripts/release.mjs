@@ -74,7 +74,7 @@ function main() {
   run("npm", ["run", "build"]);
   run("git", ["add", "package.json", "package-lock.json", "manifest.json"]);
   run("git", ["commit", "-m", `Release ${tag}`]);
-  run("git", ["tag", tag]);
+  run("git", ["tag", "-a", "-m", tag, tag]);
   run("git", ["push", "--atomic", "origin", "HEAD", tag]);
   run("gh", [
     "release",
