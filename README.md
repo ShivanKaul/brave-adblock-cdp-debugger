@@ -1,6 +1,6 @@
 # Brave Adblock CDP Debugger
 
-Web Extension that attaches `chrome.debugger` to a tab and renders Brave's per-request adblock engine verdicts.
+Chrome extension that surfaces debugging information related to adblock-rust's blocking in Brave browser by attaching `chrome.debugger` to tabs.
 
 ## How it works
 
