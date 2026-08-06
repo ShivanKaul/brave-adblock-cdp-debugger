@@ -1,6 +1,6 @@
 {
   "name": "brave-adblock-debugger-extension",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Attaches the DevTools Protocol debugger to a tab and surfaces adblock / network-blocking debug information.",
   "private": true,
   "type": "module",
