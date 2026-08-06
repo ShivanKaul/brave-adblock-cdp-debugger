@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Brave Adblock CDP Debugger",
+  "version": "0.3.0",
+  "description": "Attaches the DevTools Protocol debugger to a tab and surfaces adblock / network-blocking debug information.",
+  "permissions": [
+    "debugger",
+    "tabs",
+    "storage",
+    "windows"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Brave Adblock CDP Debugger"
+  }
+}

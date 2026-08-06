@@ -1,0 +1,41 @@
+# Brave Adblock CDP Debugger
+
+MV3 Web Extension that attaches `chrome.debugger` to a tab and renders
+Brave's per-request adblock engine verdicts.
+
+## Signal
+
+Consumes exactly one CDP event: `Network.requestAdblockInfoReceived` (a
+Brave-only extension to the DevTools protocol, defined in brave-core's
+`browser_protocol.pdl`).
+
+Each event carries `Network.AdblockInfo`.
+
+brave-core source:
+
+- PDL: [`type AdblockInfo`](https://github.com/brave/brave-core/blob/df5bd689d4b9b9e32d50d6d118f6688f00fadd03/chromium_src/third_party/blink/public/devtools_protocol/browser_protocol.pdl#L30) /
+  [`event requestAdblockInfoReceived`](https://github.com/brave/brave-core/blob/df5bd689d4b9b9e32d50d6d118f6688f00fadd03/chromium_src/third_party/blink/public/devtools_protocol/browser_protocol.pdl#L44)
+- Populated: [`brave_ad_block_tp_network_delegate_helper.cc#L251`](https://github.com/brave/brave-core/blob/04d22c890676332d280dcb3f86d12905577f1480/browser/net/brave_ad_block_tp_network_delegate_helper.cc#L251)
+- Emitted: [`adblock_devtools_instrumentation.cc#L65`](https://github.com/brave/brave-core/blob/5b7a479719280356da58a1f05f9c5fee8206bd54/content/browser/devtools/adblock_devtools_instrumentation.cc#L65)
+
+## Build
+
+esbuild bundles `src/*.ts`; `tsc --noEmit` typechecks.
+
+```bash
+npm install
+npm run build            # -> dist/, load unpacked from there
+npm run build -- --minify
+npm run typecheck
+```
+
+`manifest.json` and `package.json` versions must match (enforced by
+`scripts/build.mjs`).
+
+## Layout
+
+- `src/background.ts`: service worker; owns CDP sessions, buffers events per
+  tab, relays to UI ports.
+- `src/view.ts`: shared `Feed` (port client + rendering).
+- `src/popup.ts`, `src/viewer.ts`: popup and floating-window entry points.
+- `src/types.ts`: `AdblockEvent` and the port message protocol.

@@ -1,0 +1,132 @@
+import type { AdblockEvent, FromUI, ToUI } from './types.ts';
+
+const PROTOCOL_VERSION = '1.3';
+const MAX_EVENTS = 5000;
+
+interface Session {
+  attached: boolean;
+  events: AdblockEvent[];
+}
+
+const sessions = new Map<number, Session>();
+const listeners = new Map<number, Set<chrome.runtime.Port>>();
+let autoAttach = false;
+
+chrome.storage.local.get('autoAttach').then((v) => { autoAttach = !!v.autoAttach; });
+
+const attachable = (url?: string) => !!url && /^(https?|file|ftp):/i.test(url);
+
+function session(tabId: number): Session {
+  let s = sessions.get(tabId);
+  if (!s) sessions.set(tabId, (s = { attached: false, events: [] }));
+  return s;
+}
+
+function send(tabId: number | null, msg: ToUI) {
+  const sets = tabId === null ? [...listeners.values()] : [listeners.get(tabId)];
+  for (const set of sets) set?.forEach((p) => p.postMessage(msg));
+}
+
+async function attach(tabId: number) {
+  await chrome.debugger.attach({ tabId }, PROTOCOL_VERSION);
+  await chrome.debugger.sendCommand({ tabId }, 'Network.enable');
+  session(tabId).attached = true;
+  send(tabId, { type: 'attached' });
+}
+
+async function detach(tabId: number) {
+  await chrome.debugger.detach({ tabId }).catch(() => {});
+  session(tabId).attached = false;
+  send(tabId, { type: 'detached' });
+}
+
+chrome.debugger.onEvent.addListener((source, method, params: any) => {
+  const tabId = source.tabId;
+  if (tabId == null || method !== 'Network.requestAdblockInfoReceived') return;
+  const s = session(tabId);
+  const info = params.info ?? {};
+  const event: AdblockEvent = {
+    requestUrl: info.requestUrl,
+    checkedUrl: info.checkedUrl,
+    sourceHost: info.sourceHost,
+    resourceType: info.resourceType,
+    aggressive: !!info.aggressive,
+    blocked: !!info.blocked,
+    didMatchImportantRule: !!info.didMatchImportantRule,
+    didMatchRule: !!info.didMatchRule,
+    didMatchException: !!info.didMatchException,
+    hasMockData: !!info.hasMockData,
+    rewrittenUrl: info.rewrittenUrl,
+    ts: Date.now(),
+  };
+  s.events.push(event);
+  if (s.events.length > MAX_EVENTS) s.events.shift();
+  send(tabId, { type: 'event', event });
+});
+
+chrome.debugger.onDetach.addListener((source) => {
+  if (source.tabId == null) return;
+  session(source.tabId).attached = false;
+  send(source.tabId, { type: 'detached' });
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  sessions.delete(tabId);
+  listeners.delete(tabId);
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (!autoAttach || changeInfo.status !== 'loading') return;
+  if (!attachable(tab.url) || session(tabId).attached) return;
+  await attach(tabId).catch(() => {});
+});
+
+async function setAutoAttach(value: boolean) {
+  autoAttach = value;
+  await chrome.storage.local.set({ autoAttach });
+  send(null, { type: 'autoAttach', value });
+  if (!value) return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id != null && attachable(tab.url) && !session(tab.id).attached) {
+    await attach(tab.id).catch(() => {});
+  }
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  const m = /^adblock:(\d+)$/.exec(port.name);
+  if (!m) return;
+  const tabId = Number(m[1]);
+
+  let set = listeners.get(tabId);
+  if (!set) listeners.set(tabId, (set = new Set()));
+  set.add(port);
+
+  const s = session(tabId);
+  port.postMessage({ type: 'state', attached: s.attached, autoAttach, events: s.events } satisfies ToUI);
+
+  port.onMessage.addListener(async (msg: FromUI) => {
+    try {
+      if (msg.cmd === 'attach') await attach(tabId);
+      else if (msg.cmd === 'detach') await detach(tabId);
+      else if (msg.cmd === 'setAutoAttach') await setAutoAttach(msg.value);
+      else if (msg.cmd === 'openWindow') {
+        await chrome.windows.create({
+          url: chrome.runtime.getURL(`viewer.html?tab=${tabId}`),
+          type: 'popup',
+          width: 520,
+          height: 640,
+        });
+      } else if (msg.cmd === 'clear') {
+        session(tabId).events = [];
+        send(tabId, { type: 'cleared' });
+      }
+    } catch (e) {
+      port.postMessage({ type: 'error', message: String((e as Error)?.message ?? e) } satisfies ToUI);
+    }
+  });
+
+  port.onDisconnect.addListener(() => {
+    const cur = listeners.get(tabId);
+    if (cur?.delete(port) && cur.size === 0) listeners.delete(tabId);
+  });
+});
