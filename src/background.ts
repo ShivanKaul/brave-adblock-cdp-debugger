@@ -1,4 +1,4 @@
-import type { AdblockEvent, FromUI, ToUI } from './types.ts';
+import type { AdblockEvent, AdblockFilterRule, FromUI, ToUI } from './types.ts';
 
 const PROTOCOL_VERSION = '1.3';
 const MAX_EVENTS = 5000;
@@ -20,6 +20,13 @@ chrome.storage.local.get(['autoAttach', 'preserve']).then((v) => {
 });
 
 const attachable = (url?: string) => !!url && /^(https?|file):/i.test(url);
+
+const rule = (r: any): AdblockFilterRule | undefined => r ? {
+  rawLine: String(r.rawLine ?? ''),
+  sourceIndex: Number(r.sourceIndex),
+  lineNumber: Number(r.lineNumber),
+  sourceTitle: r.sourceTitle ? String(r.sourceTitle) : undefined,
+} : undefined;
 
 function session(tabId: number): Session {
   let s = sessions.get(tabId);
@@ -62,6 +69,8 @@ chrome.debugger.onEvent.addListener((source, method, params: any) => {
     didMatchException: !!info.didMatchException,
     hasMockData: !!info.hasMockData,
     rewrittenUrl: info.rewrittenUrl,
+    filter: rule(info.filter),
+    exception: rule(info.exception),
     ts: Date.now(),
   };
   s.events.push(event);

@@ -1,4 +1,4 @@
-import type { AdblockEvent, FromUI, ToUI } from './types.ts';
+import type { AdblockEvent, AdblockFilterRule, FromUI, ToUI } from './types.ts';
 
 const MAX_EVENTS = 5000;
 
@@ -23,6 +23,22 @@ function verdict(e: AdblockEvent): Verdict {
   if (e.didMatchException) return { kind: 'exception', label: 'allowed' };
   if (e.didMatchRule) return { kind: 'matched', label: 'matched' };
   return { kind: 'checked', label: 'checked' };
+}
+
+// Brave sends -1 for an absent source location, but the unsigned hop through CDP
+// can surface that as 2^32-1 instead.
+const hasLocation = (n: number) => Number.isInteger(n) && n >= 0 && n !== 0xffffffff;
+
+function ruleLocation(r: AdblockFilterRule): string {
+  const parts: string[] = [];
+  // "source ID" is the brave://adblock-internals column; only titled lists send sourceTitle.
+  if (hasLocation(r.sourceIndex)) {
+    parts.push(r.sourceTitle
+      ? `${r.sourceTitle} (source ID ${r.sourceIndex})`
+      : `source ID ${r.sourceIndex}`);
+  }
+  if (hasLocation(r.lineNumber)) parts.push(`line ${r.lineNumber}`);
+  return parts.join(', ');
 }
 
 function tags(e: AdblockEvent): string {
@@ -115,7 +131,9 @@ export class Feed {
       .map((e, idx) => ({ e, idx }))
       .filter(({ e }) =>
         !q ||
-        [e.requestUrl, e.checkedUrl, e.sourceHost, e.resourceType, verdict(e).label]
+        [e.requestUrl, e.checkedUrl, e.sourceHost, e.resourceType, verdict(e).label,
+          e.filter?.rawLine, e.exception?.rawLine,
+          e.filter?.sourceTitle, e.exception?.sourceTitle]
           .some((f) => (f ?? '').toLowerCase().includes(q)));
 
     this.el.count.textContent = filtered.length ? String(filtered.length) : '';
@@ -145,7 +163,7 @@ export class Feed {
   }
 
   private detail(e: AdblockEvent): string {
-    const rows: Array<[string, string]> = [
+    const rows: Array<[string, string, true?]> = [
       ['Request URL', e.requestUrl],
       ['Checked URL', e.checkedUrl],
       ['Source host', e.sourceHost],
@@ -158,8 +176,23 @@ export class Feed {
       ['Has mock data', String(e.hasMockData)],
     ];
     if (e.rewrittenUrl) rows.push(['Rewritten URL', e.rewrittenUrl]);
+    if (e.filter) {
+      rows.push(['Filter rule', e.filter.rawLine, true]);
+      const where = ruleLocation(e.filter);
+      if (where) rows.push(['Filter source', where]);
+    }
+    if (e.exception) {
+      rows.push(['Exception rule', e.exception.rawLine, true]);
+      const where = ruleLocation(e.exception);
+      if (where) rows.push(['Exception source', where]);
+    }
+    // Brave omits rule text unless adblock debug mode is on, which needs a restart.
+    if (!e.filter && !e.exception && (e.didMatchRule || e.didMatchException)) {
+      rows.push(['Filter rule', 'unavailable: turn on Debug mode in brave://adblock-internals, then restart Brave']);
+    }
     const body = rows
-      .map(([k, val]) => `<tr><th>${esc(k)}</th><td>${esc(val)}</td></tr>`)
+      .map(([k, val, code]) =>
+        `<tr><th>${esc(k)}</th><td>${code ? `<code>${esc(val)}</code>` : esc(val)}</td></tr>`)
       .join('');
     return `<table class="detail">${body}</table>`;
   }

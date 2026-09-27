@@ -94,3 +94,10 @@ button.primary { background: #ff5c00; color: #fff; border-color: #ff5c00; }
   width: 40%;
 }
 .detail td { word-break: break-all; font-variant-numeric: tabular-nums; }
+.detail code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(128,128,128,0.14);
+}

@@ -1,3 +1,11 @@
+// Mirrors Brave's Network.AdblockFilterRuleInfo CDP type.
+export interface AdblockFilterRule {
+  rawLine: string;
+  sourceIndex: number;
+  lineNumber: number;
+  sourceTitle?: string;
+}
+
 // Mirrors Brave's Network.AdblockInfo CDP type, plus a local timestamp.
 export interface AdblockEvent {
   requestUrl: string;
@@ -11,6 +19,8 @@ export interface AdblockEvent {
   didMatchException: boolean;
   hasMockData: boolean;
   rewrittenUrl?: string;
+  filter?: AdblockFilterRule;
+  exception?: AdblockFilterRule;
   ts: number;
 }
 

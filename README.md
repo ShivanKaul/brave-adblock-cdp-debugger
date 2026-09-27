@@ -12,6 +12,13 @@ Brave-only extension to the DevTools protocol, defined in brave-core's
 
 Each event carries `Network.AdblockInfo`.
 
+The matched rule (`filter` / `exception`, an optional `Network.AdblockFilterRuleInfo`)
+is only populated when Brave's adblock debug mode is on, since the engine
+otherwise doesn't keep rule text or source locations. Everything still works
+without it; the row detail just says so. `sourceIndex` is the "source ID" column
+in `brave://adblock-internals`, and the list title is rendered instead when Brave
+sends one.
+
 ### Why do I see a scary warning saying "XYZ started debugging this browser"?
 
 This extension uses [Chrome DevTools Protocol (CDP)](https://chromedevtools.github.io/devtools-protocol/) (or rather, Brave's additions to it) to show debugging information coming in from adblock-rust.
